@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Демо: выезжающая панель с промокодами и персонажем</title>
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+/* страница-подложка: первый экран, пара секций, футер – чтобы было что листать */
+.fake-hero{min-height:88svh;display:grid;align-content:center;gap:18px;padding:80px 0 40px}
+.fake-hero .ph{height:240px}
+.fake-sec{padding:48px 0;display:grid;gap:16px}
+.fake-sec .row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fake-sec .ph{height:180px}
+.fake-foot{margin-top:40px;padding:56px 0 80px;background:var(--dark);color:#fff}
+.fake-foot .mut{color:rgb(255 255 255/.55)}
+
+/* панель: свои цвета образца, не зависят от темы */
+.pp{--pp-bg:#191e28;--pp-a:#6a67f8;--pp-b:#323555;position:fixed;z-index:80;left:50%;bottom:24px;width:min(100vw - 48px,1284px);display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px;border-radius:28px;background:var(--pp-bg);color:#fff;box-shadow:0 10px 40px rgb(0 0 0/.35);
+  transform:translate(-50%,calc(100% + 36px));opacity:0;visibility:hidden;transition:transform .3s,opacity .3s,visibility .3s}
+.pp.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+/* подложка под персонажем: он стоит за панелью и «выглядывает» из-за верхнего края */
+.pp::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pp-bg)}
+.pp-t{font:800 34px/1.1 system-ui,sans-serif;font-stretch:condensed;font-style:normal;letter-spacing:-.03em;text-transform:uppercase}
+.pp-act{display:flex;align-items:center;gap:16px;flex-shrink:0}
+.pp-code{position:relative;display:flex;align-items:center;gap:16px;width:282px;height:52px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--pp-a);font-size:20px;line-height:1.4;white-space:nowrap}
+.pp-code.alt{background:var(--pp-b)}
+.pp-code b{display:flex;align-items:center;gap:4px;margin-left:auto;padding:4px 12px;border-radius:8px;background:var(--pp-b);font-weight:700}
+.pp-code.alt b{background:var(--pp-a)}
+.pp-ic{width:24px;height:24px;opacity:.5;transition:opacity .2s}
+.pp-btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:12px 20px;border-radius:12px;background:var(--pp-a);font-size:20px;line-height:1.4;white-space:nowrap;transition:filter .2s}
+.pp-btn:hover{filter:brightness(1.1)}
+/* тултип «Промокод скопирован» – над нажатым промокодом на 2 с */
+.pp [data-code]::after{content:"Промокод скопирован";position:absolute;top:-39px;left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:6px;background:#fff;color:#191e28;font-size:16px;line-height:19px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+.pp .ok::after{opacity:1}
+.pp .ok .pp-ic{opacity:1}
+.pp-line,.pp-cta{display:none}
+
+/* персонаж: 180×180 справа, выезжает снизу из-за панели, ~17 с стоит, уезжает. Один раз за визит */
+.pp-hero{position:absolute;right:0;bottom:calc(100% - 12px);z-index:-2;width:180px;height:180px;pointer-events:none;opacity:0;transform:translateY(100%)}
+.pp-hero.go{animation:pp-hero 17.4s ease 2s both}
+.pp-hero.stay{animation:pp-in .9s ease both}
+.pp-hero.out{animation:pp-out .5s ease both}
+@keyframes pp-hero{0%{opacity:0;transform:translateY(100%)}6.6%,98%{opacity:1;transform:none}100%{opacity:0;transform:translateY(100%)}}
+@keyframes pp-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
+@keyframes pp-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(100%)}}
+/* живость персонажа: дыхание тела и покачивание таблички */
+.pp-hero .body{transform-origin:90px 180px;animation:pp-breath 2.4s ease-in-out infinite}
+.pp-hero .sign{transform-origin:90px 120px;animation:pp-sign 3s ease-in-out infinite}
+.pp-hero .eye{transform-origin:center;transform-box:fill-box;animation:pp-blink 4s infinite}
+@keyframes pp-breath{50%{transform:translateY(-3px)}}
+@keyframes pp-sign{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+@keyframes pp-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+
+/* переключатель режима – часть демо, не блока */
+.mode{position:fixed;z-index:98;right:12px;top:40px;display:flex;gap:4px;padding:4px;border-radius:99px;background:rgb(20 22 21/.8)}
+.mode button{padding:5px 10px;border-radius:99px;color:#fff;font-size:11.5px}
+.mode button[aria-pressed=true]{background:#fff;color:#151716}
+
+@media (max-width:767px){
+  .pp{flex-direction:column;align-items:stretch;gap:12px;bottom:0;width:100%;padding:16px 16px max(16px,env(safe-area-inset-bottom));border:1px solid #fff;border-bottom:0;border-radius:12px 12px 0 0;box-shadow:none}
+  .pp-t,.pp-act,.pp-hero{display:none}
+  .pp-line{position:relative;display:flex;align-items:center;justify-content:center;padding:0 24px;font-size:16px;line-height:22px;text-align:center}
+  .pp-line strong{font-weight:700}
+  .pp-line .pp-ic{position:absolute;right:0;top:50%;width:20px;height:20px;margin-top:-10px}
+  .pp-cta{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--pp-a);font-size:15px}
+  .fake-sec .row{grid-template-columns:1fr}
+  .mode{top:36px;right:8px}
+}
+</style>
+</head>
+<body>
+<div class="hint">Листайте вниз – панель выедет, когда первый экран уйдёт</div>
+<div class="mode" role="group" aria-label="Режим показа">
+  <button type="button" data-mode="obr" aria-pressed="true">Как у образца</button>
+  <button type="button" data-mode="napr" aria-pressed="false">По прокрутке</button>
+</div>
+
+<header class="fake-hero wrap" id="pp-anchor">
+  <span class="tag">Первый экран</span>
+  <h1 class="h1">Оффер страницы <em>со скидкой</em></h1>
+  <p class="lead">Пока человек читает первый экран, панели нет – она не спорит с главной кнопкой.</p>
+  <div class="ph" data-l="Кадр первого экрана"></div>
+</header>
+<section class="fake-sec wrap"><h2 class="h2">Как получить скидку</h2><div class="row"><div class="ph" data-l="Шаг 1"></div><div class="ph" data-l="Шаг 2"></div><div class="ph" data-l="Шаг 3"></div></div></section>
+<section class="fake-sec wrap"><h2 class="h2">Что даёт продвижение</h2><div class="row"><div class="ph" data-l="Выгода 1"></div><div class="ph" data-l="Выгода 2"></div><div class="ph" data-l="Выгода 3"></div></div></section>
+<section class="fake-sec wrap"><h2 class="h2">Вопросы</h2><div class="ph" data-l="FAQ" style="height:260px"></div></section>
+<footer class="fake-foot" id="pp-foot"><div class="wrap"><p class="h3">Футер</p><p class="mut">У футера панель уезжает, чтобы не закрывать контакты и документы.</p></div></footer>
+
+<div class="pp" id="pp" aria-label="Скидка по промокоду">
+  <svg class="pp-hero" viewBox="0 0 180 180" aria-hidden="true">
+    <g class="body">
+      <path d="M38 180c2-34 22-52 52-52s50 18 52 52z" fill="#3d4a5c"/>
+      <rect x="80" y="112" width="20" height="20" rx="6" fill="#e8b98f"/>
+      <circle cx="90" cy="88" r="30" fill="#f1c6a0"/>
+      <path d="M60 84c0-22 14-34 30-34 18 0 31 11 30 34-6-10-16-14-30-14s-24 4-30 14z" fill="#4a3b31"/>
+      <path d="M68 100c6 14 38 14 44 0-2 16-12 22-22 22s-20-6-22-22z" fill="#6b5545"/>
+      <circle class="eye" cx="80" cy="90" r="3" fill="#1d1d1d"/><circle class="eye" cx="100" cy="90" r="3" fill="#1d1d1d"/>
+    </g>
+    <g class="sign">
+      <rect x="40" y="118" width="100" height="48" rx="4" fill="#f4f1e8" stroke="#1d1d1d" stroke-width="2.5"/>
+      <text x="90" y="138" text-anchor="middle" font-weight="800" font-size="15" fill="#1d1d1d">ВАШ</text>
+      <text x="90" y="157" text-anchor="middle" font-weight="800" font-size="15" fill="#1d1d1d">БОНУС</text>
+      <circle cx="46" cy="124" r="4" fill="#f5c400"/><circle cx="134" cy="160" r="4" fill="#f5c400"/>
+      <rect x="32" y="128" width="14" height="22" rx="7" fill="#f1c6a0"/><rect x="134" y="128" width="14" height="22" rx="7" fill="#f1c6a0"/>
+    </g>
+  </svg>
+  <div class="pp-t">Получайте больше<br>заявок с сайта</div>
+  <div class="pp-act">
+    <button class="pp-code" type="button" data-code="START15">Промокод <b>START15 <svg class="pp-ic" viewBox="0 0 24 24"><use href="#i-copy"/></svg></b></button>
+    <button class="pp-code alt" type="button" data-code="START25">Промокод <b>START25 <svg class="pp-ic" viewBox="0 0 24 24"><use href="#i-copy"/></svg></b></button>
+    <a class="pp-btn" href="#">Главное действие</a>
+  </div>
+  <button class="pp-line" type="button" data-code="START15"><span>Скидка <strong>15%</strong> по промокоду <strong>START15</strong></span><svg class="pp-ic" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>
+  <button class="pp-line" type="button" data-code="START25"><span>Скидка <strong>25%</strong> по промокоду <strong>START25</strong></span><svg class="pp-ic" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>
+  <a class="pp-cta" href="#">Главное действие</a>
+</div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M15 9V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3h2"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 10"/></symbol>
+</svg>
+
+<script>
+(function () {
+  var pp = Kit.$('#pp'), hero = Kit.$('.pp-hero'), anchor = Kit.$('#pp-anchor'), foot = Kit.$('#pp-foot');
+  var mode = 'obr', heroShown = false, lastY = scrollY, stopT = 0;
+  var desk = function () { return innerWidth >= 768 };
+
+  function show(on) {
+    if (pp.classList.contains('on') === on) return;
+    pp.classList.toggle('on', on);
+    /* как у образца: персонаж выходит один раз – при первом показе панели, через 2 с, только на десктопе */
+    if (on && mode === 'obr' && !heroShown && desk() && !Kit.reduce) { heroShown = true; hero.classList.add('go') }
+    if (!on && mode === 'napr') hero.className.baseVal = 'pp-hero';
+  }
+
+  function update() {
+    var y = scrollY, past = anchor.getBoundingClientRect().bottom <= 0, nearFoot = foot.getBoundingClientRect().top < innerHeight;
+    if (mode === 'obr') {
+      /* образец: панель видна, пока первый экран ушёл вверх и футер ещё не показался */
+      show(past && !nearFoot);
+    } else {
+      /* вариант: вниз – выезжает, вверх – прячется, остановился на 1,2 с – выходит персонаж */
+      if (!past || nearFoot) show(false);
+      else if (y > lastY + 4) show(true);
+      else if (y < lastY - 4) show(false);
+      if (Math.abs(y - lastY) > 4 && hero.classList.contains('stay')) hero.className.baseVal = 'pp-hero out';
+      clearTimeout(stopT);
+      stopT = setTimeout(function () { if (pp.classList.contains('on') && desk() && !Kit.reduce) hero.className.baseVal = 'pp-hero stay' }, 1200);
+    }
+    lastY = y;
+  }
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+
+  /* копирование промокода: в буфер, тултип и галочка на 2 с */
+  function copy(t) {
+    if (navigator.clipboard && isSecureContext) return navigator.clipboard.writeText(t).catch(function () { legacy(t) });
+    legacy(t);
+  }
+  function legacy(t) {
+    var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(a); a.select(); try { document.execCommand('copy') } catch (e) {} a.remove();
+  }
+  Kit.$$('[data-code]').forEach(function (b) {
+    var use = Kit.$('use', b), tm = 0;
+    b.addEventListener('click', function () {
+      copy(b.dataset.code); b.classList.add('ok'); use.setAttribute('href', '#i-ok');
+      clearTimeout(tm); tm = setTimeout(function () { b.classList.remove('ok'); use.setAttribute('href', '#i-copy') }, 2000);
+    });
+  });
+
+  Kit.$$('.mode button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      mode = b.dataset.mode; heroShown = false; hero.className.baseVal = 'pp-hero';
+      Kit.$$('.mode button').forEach(function (x) { x.setAttribute('aria-pressed', x === b) });
+      pp.classList.remove('on'); update();
+    });
+  });
+})();
+</script>
+
+<script type="application/json" id="meta">
+{
+  "id": "promo-panel",
+  "nazvanie": "Выезжающая панель с промокодами и персонажем",
+  "tip": "CONV",
+  "etap": "ACT",
+  "vopros": "Как держать скидку и главную кнопку перед глазами, пока человек читает страницу, и не мешать первому экрану?",
+  "smysl": "Панель появляется, только когда первый экран прочитан, и уходит у футера. Промокод копируется одним нажатием – человеку не надо его запоминать до оплаты. Персонаж выглядывает из-за панели один раз: ловит взгляд на скидке, но не висит постоянно.",
+  "setka_d": "Плашка по центру снизу с отступом 24 px, ширина min(100% – 48 px, 1284 px), внутренний отступ 24 px, скругление 28 px. Слева заголовок в 2 строки (34 px, узкий, заглавные), справа в ряд: 2 промокода 282×52 (подпись + код в своей плашке с иконкой копирования), кнопка 52 px. Персонаж 180×180 стоит у правого края за панелью и выглядывает над её верхом на 168 px.",
+  "setka_m": "Лист во всю ширину, прижат к низу, скругление сверху 12 px, белая кромка 1 px. Заголовка и персонажа нет. Две строки по центру «Скидка 15% по промокоду START15» (16 px) с иконкой копирования справа, под ними кнопка на всю ширину 48 px. Высота листа около 156 px.",
+  "animaciya": [
+    "Панель спрятана под экраном (сдвиг на свою высоту + 36 px, прозрачная) и выезжает за 0,3 с, когда низ первого экрана ушёл за верх окна",
+    "Когда верх футера входит в окно, панель уезжает обратно – контакты и документы не закрыты",
+    "Персонаж (только десктоп, один раз за визит): через 2 с после первого показа выезжает снизу из-за панели за ~1,1 с, стоит ~16 с, уезжает за 0,35 с – всего 17,4 с",
+    "Нажатие на промокод: над ним на 2 с белый тултип «Промокод скопирован», иконка копирования меняется на галочку",
+    "Вариант «По прокрутке» (переключатель в демо): вниз – панель выезжает, вверх – прячется, остановка на 1,2 с – выходит персонаж, новая прокрутка – уходит"
+  ],
+  "kak_rabotaet": [
+    "Показ – по положению первого экрана и футера (getBoundingClientRect на scroll и resize), не по таймеру",
+    "Код берётся из data-code; копирование через Clipboard API, для http и старых браузеров – запасной textarea + execCommand",
+    "Персонаж у образца – GIF 320×320 с прозрачным фоном (человек с табличкой «Много бонусов»), грузится заранее и ставится в src при первом показе панели. В демо – свой SVG",
+    "На мобилке промокоды – текстовые строки-кнопки, заголовок и персонаж скрыты: экран маленький, важны только код и кнопка",
+    "Цели Метрики у образца: копирование каждого промокода отдельно и нажатие на кнопку панели"
+  ],
+  "kogda": "Акция с промокодом или скидкой на лендинге под трафик, где оплата или заявка – в другом месте (кабинет, корзина, внешний сервис) и код нужно донести до этого места.",
+  "ne_kogda": "Страница без акции – панель превратится в баннер, который все закрывают. Сайт с таб-баром на мобилке: два липких низа спорят, одно из двух. Не ставить поверх формы заявки.",
+  "u_cerusa": "Образец – страница программы поддержки бизнеса (business.yandex.ru/programma_podderzhki), 03.12.2026. Тёмная панель #191e28, акцент фиолетовый #6a67f8, два промокода на 15% и 25%, кнопка «Запустить продвижение», персонаж – живой человек с табличкой «Много бонусов». В демо цвета и сетка образца, текст и персонаж свои.",
+  "sled": "Кнопка панели ведёт туда же, куда главная кнопка первого экрана: в форму, кабинет или корзину, где вводится промокод.",
+  "vid": ["d", "m"],
+  "vysota": {"d": 760, "m": 720},
+  "cerus_blok": null
+}
+</script>
+</body>
+</html>
