@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Демо: витрина работ с отъездом камеры и бегущими лентами</title>
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+/* свои цвета образца – тёмная сцена, от темы не зависят */
+.vt{--hh:80px;--edge:clamp(20px,3.2vw,72px);background:#080808;color:#fff}
+.vt-head{position:fixed;z-index:50;inset:0 0 auto;height:var(--hh);display:flex;align-items:center;justify-content:space-between;padding:0 var(--edge);background:#000;color:#fff}
+.vt-head b{font:800 22px/1 system-ui,sans-serif;letter-spacing:-.04em}
+.vt-head span{padding:10px 16px;border-radius:4px;background:#fff;color:#000;font-size:13px;font-weight:700;text-transform:uppercase}
+.vt main{border-top:var(--hh) solid #000}
+
+/* сцена: первый экран + витрина; липнет, следующая секция наезжает поверх */
+.vt-scene{position:relative;z-index:2;isolation:isolate;background:#1b1c15}
+.vt-wall{position:absolute;inset:0;z-index:-1;overflow:clip;pointer-events:none}
+.vt-backdrop{position:sticky;top:0;display:block;height:100svh;background:repeating-linear-gradient(135deg,transparent 0 18px,rgb(255 255 255/.04) 18px 19px),linear-gradient(160deg,#5b4636,#2a2620 60%,#1b1c15)}
+.vt-backdrop::before{content:"Фон первого экрана: фото с атмосферой";position:absolute;left:0;right:0;top:22%;text-align:center;font-size:12px;color:rgb(255 255 255/.35)}
+.vt-backdrop::after{content:"";position:absolute;inset:0;background:rgb(8 7 8/.26)}
+.vt-intro{padding:clamp(154px,15.6vw,260px) var(--edge) clamp(56px,6.15vw,100px);text-align:center}
+.vt-price{display:inline-flex;align-items:center;gap:.6em;font:400 clamp(14px,1.15vw,19px)/1.15 Georgia,"Times New Roman",serif;white-space:nowrap}
+.vt-price span{color:#f0e5d6;font-size:1.5em}
+.vt-intro h1{max-width:23ch;margin:clamp(20px,1.9vw,32px) auto 0;font:400 clamp(44px,5.55vw,90px)/1.045 system-ui,-apple-system,"Helvetica Neue",sans-serif;letter-spacing:-.052em;text-wrap:balance}
+.vt-intro p{max-width:52ch;margin:18px auto 0;font-size:clamp(17px,1.35vw,22px);line-height:1.35;color:rgb(255 255 255/.86)}
+.vt-act{display:flex;justify-content:center;align-items:center;gap:24px;margin-top:28px}
+.vt-act a:first-child{padding:16px 24px;background:#fff;color:#000;font-size:13px;font-weight:700;text-transform:uppercase}
+.vt-act a:last-child{font-size:13px;text-transform:uppercase}
+
+/* две ленты крест-накрест на шве первого экрана */
+.vt-rib{position:relative;isolation:isolate;overflow:hidden;height:clamp(128px,13.5vw,244px);margin:clamp(16px,2.8vw,54px) calc(-1 * var(--edge)) 0;pointer-events:none}
+.vt-band{position:absolute;top:50%;inset-inline:-5%;overflow:hidden}
+.vt-back{transform:translateY(-50%) rotate(2.5deg);background:#101010;color:#b9b9b9;border-block:1px solid #515151}
+.vt-front{transform:translateY(-50%) rotate(-2deg);background:#fff;color:#080808;box-shadow:0 4px 14px rgb(0 0 0/.2)}
+.vt-track{display:flex;width:max-content}
+.vt-strip{display:flex;align-items:center;justify-content:space-around;flex:0 0 auto;min-width:110vw;margin:0;padding:0;list-style:none;white-space:nowrap}
+.vt-strip li{display:flex;align-items:center;gap:clamp(19px,2.1vw,40px);padding-left:clamp(19px,2.1vw,40px);min-height:clamp(45px,4.65vw,76px);font-size:clamp(18px,2.12vw,36px);font-weight:750;letter-spacing:-.045em;text-transform:uppercase;line-height:1}
+.vt-strip li::after{content:"";width:.32em;height:.32em;background:currentColor;transform:rotate(45deg)}
+.vt-back li{-webkit-text-stroke:1px #bdbdbd;color:transparent}
+.vt-back li::after{background:#c8c8c8}
+.vt-front .vt-track{animation:vt-run 34s linear infinite}
+.vt-back .vt-track{animation:vt-run 50s linear infinite reverse}
+@keyframes vt-run{to{transform:translate3d(-50%,0,0)}}
+
+/* витрина: сетка 3×3, центральная карточка стартует увеличенной */
+.vt-show{position:relative;min-width:0;background:linear-gradient(transparent,#161514 min(30vw,320px),#161514)}
+.vt-stage{display:grid;place-items:center;overflow:clip;padding-block:clamp(24px,3.2vw,52px);opacity:var(--stage-alpha,1)}
+.vt-board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.75vw,12px);width:100%;transform:translate(var(--board-x,0px),var(--board-y,0px)) scale(var(--board-scale,1));transform-origin:center}
+.vt-show[data-motion]:not([data-entered]) .vt-board{opacity:0}
+.vt-show[data-entered] .vt-board{animation:vt-appear .8s cubic-bezier(.2,.65,.3,1) backwards}
+@keyframes vt-appear{from{opacity:0}}
+/* карточка – схема первого экрана сайта вместо скриншота */
+.vt-card{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:clamp(4px,.6vw,10px);background:var(--c,#d9dad5);opacity:var(--surrounding-alpha,1)}
+.vt-card[data-featured]{opacity:1}
+.vt-card::before{content:"";position:absolute;left:5%;right:5%;top:6%;height:4%;border-radius:99px;background:rgb(0 0 0/.12)}
+.vt-card i{position:absolute;left:6%;top:30%;width:44%;height:9%;border-radius:3px;background:rgb(0 0 0/.55)}
+.vt-card i::after{content:"";position:absolute;left:0;top:150%;width:70%;height:55%;border-radius:3px;background:rgb(0 0 0/.22)}
+.vt-card s{position:absolute;right:5%;top:22%;bottom:12%;width:38%;border-radius:4px;background:repeating-linear-gradient(135deg,transparent 0 10px,rgb(0 0 0/.06) 10px 11px),rgb(0 0 0/.14)}
+.vt-card u{position:absolute;left:6%;bottom:16%;width:16%;height:9%;border-radius:3px;background:var(--a,#1f8f5f)}
+.vt-card em{position:absolute;left:6%;bottom:4%;font:500 clamp(8px,.8vw,12px)/1 system-ui;font-style:normal;color:rgb(0 0 0/.45)}
+.vt-card.dk{color:#fff}.vt-card.dk::before{background:rgb(255 255 255/.18)}.vt-card.dk i{background:rgb(255 255 255/.85)}.vt-card.dk i::after{background:rgb(255 255 255/.35)}.vt-card.dk s{background:rgb(255 255 255/.12)}.vt-card.dk em{color:rgb(255 255 255/.5)}
+
+/* следующая секция – обычная, но выше сцены по z: наезжает на липкую витрину */
+.vt-next{position:relative;z-index:3;background:#222223;color:#faf8f6;padding:clamp(54px,6.8vw,112px) var(--edge);text-align:center}
+.vt-next h2{font-size:clamp(16px,1.25vw,20px);font-weight:500;color:#cfcbc9}
+.vt-next p{max-width:45ch;margin:clamp(18px,2vw,30px) auto clamp(36px,4.8vw,80px);font-size:clamp(26px,2.75vw,48px);line-height:1.22;letter-spacing:-.035em;text-wrap:balance}
+.vt-next .ph{height:320px;max-width:1100px;margin:0 auto}
+.vt-foot{position:relative;z-index:3;padding:56px var(--edge) 90px;background:#000;color:rgb(255 255 255/.55)}
+
+@media (min-width:761px) and (min-height:520px){
+  .vt-show[data-motion] .vt-stage{position:sticky;top:var(--hh);min-height:calc(100svh - var(--hh))}
+  .vt-show[data-motion]::after{content:"";display:block;height:68svh}
+}
+@media (prefers-reduced-motion:no-preference){
+  .vt-scene:has(.vt-show[data-motion]){position:sticky;top:min(0px,calc(100dvh - var(--scene-height,100dvh)))}
+}
+@media (max-width:760px){
+  .vt{--hh:65px;--edge:clamp(16px,5vw,32px)}
+  .vt-scene{--cover:clamp(154px,53vw,385px)}
+  .vt-backdrop{position:relative;height:var(--cover)}
+  .vt-backdrop::after{background:linear-gradient(transparent 81%,#1b1c15)}
+  .vt-intro{padding:0 var(--edge)}
+  .vt-price{display:flex;min-height:var(--cover);justify-content:center}
+  .vt-intro h1{margin-top:8px;font-size:clamp(35px,8.8vw,54px)}
+  .vt-act{flex-direction:column;gap:16px}
+  .vt-back{transform:translateY(calc(-50% - 11px)) rotate(5deg)}
+  .vt-front{transform:translateY(calc(-50% + 6px)) rotate(-3deg)}
+  .vt-stage{padding:14px var(--edge) 18px}
+  .vt-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .vt-card:last-child:nth-child(2n+1){grid-column:1/-1}
+  .vt-next .ph{height:220px}
+}
+</style>
+</head>
+<body class="vt">
+<div class="hint">Листайте вниз – камера отъедет от одной работы ко всей сетке</div>
+<header class="vt-head"><b>логотип</b><span>Обсудить проект</span></header>
+<main>
+<div class="vt-trans">
+  <div class="vt-scene">
+    <div class="vt-wall" aria-hidden="true"><span class="vt-backdrop"></span></div>
+    <section class="vt-intro">
+      <p class="vt-price"><span>{</span><b>цена от N ₽</b><span>}</span></p>
+      <h1>Главное обещание страницы в две строки</h1>
+      <p>Кому это и какой результат: одна фраза, которая объясняет оффер.</p>
+      <div class="vt-act"><a href="#">Главное действие</a><a href="#">Смотреть работы →</a></div>
+      <div class="vt-rib" role="region" aria-label="Условия">
+        <div class="vt-band vt-back" aria-hidden="true"><div class="vt-track"><ul class="vt-strip"><li>Направление 1</li><li>Направление 2</li><li>Направление 3</li><li>Направление 4</li><li>Направление 5</li></ul></div></div>
+        <div class="vt-band vt-front"><div class="vt-track"><ul class="vt-strip"><li>Срок в днях</li><li>Цена от N ₽</li><li>Что входит в работу</li><li>Гарантия или условие</li></ul></div></div>
+      </div>
+    </section>
+    <section class="vt-show" aria-label="Первые экраны наших работ">
+      <div class="vt-stage"><div class="vt-board">
+        <div class="vt-card" style="--c:#e9e6df;--a:#c96b3c"><i></i><s></s><u></u><em>Работа 1</em></div>
+        <div class="vt-card dk" style="--c:#3b3a36;--a:#d9b38c"><i></i><s></s><u></u><em>Работа 2</em></div>
+        <div class="vt-card" style="--c:#f3dfc8;--a:#e2752c"><i></i><s></s><u></u><em>Работа 3</em></div>
+        <div class="vt-card dk" style="--c:#24402f;--a:#f0f0f0"><i></i><s></s><u></u><em>Работа 4</em></div>
+        <div class="vt-card" data-featured style="--c:#f2f1ee;--a:#151716"><i></i><s></s><u></u><em>Главная работа – по центру</em></div>
+        <div class="vt-card dk" style="--c:#161616;--a:#d33a2c"><i></i><s></s><u></u><em>Работа 6</em></div>
+        <div class="vt-card dk" style="--c:#4a3426;--a:#e6c9a8"><i></i><s></s><u></u><em>Работа 7</em></div>
+        <div class="vt-card" style="--c:#e4e6e8;--a:#2b5fd9"><i></i><s></s><u></u><em>Работа 8</em></div>
+        <div class="vt-card dk" style="--c:#2a2a2c;--a:#bfbfbf"><i></i><s></s><u></u><em>Работа 9</em></div>
+      </div></div>
+    </section>
+  </div>
+  <section class="vt-next">
+    <h2>Следующий блок</h2>
+    <p>Наезжает поверх витрины: сцена с работами прилипла, а этот блок едет вверх над ней.</p>
+    <div class="ph" data-l="Содержимое следующего блока"></div>
+  </section>
+</div>
+<footer class="vt-foot">Футер</footer>
+</main>
+
+<script>
+(function () {
+  /* ленты: дублируем полосу, чтобы прокрутка на −50% шла без шва */
+  Kit.$$('.vt-track').forEach(function (t) { var c = t.firstElementChild.cloneNode(true); c.setAttribute('aria-hidden', 'true'); t.append(c) });
+
+  var section = Kit.$('.vt-show'), scene = section.closest('.vt-scene'), board = Kit.$('.vt-board'), stage = Kit.$('.vt-stage'), featured = Kit.$('[data-featured]', board);
+  var motion = matchMedia('(prefers-reduced-motion: no-preference)'), wide = matchMedia('(min-width: 761px) and (min-height: 520px)');
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)) }, ease = function (v) { return v * v * (3 - 2 * v) };
+  var frame = 0, progress = null, last = 0, startScale = 1, ox = 0, oy = 0, inView = false;
+
+  /* прогресс 0→1: от «верх витрины на 56 % окна» до «прилипшая сцена пройдена»; сглаживание с постоянной 70 мс */
+  function paint(time) {
+    frame = 0;
+    var top = section.getBoundingClientRect().top, vh = document.documentElement.clientHeight, travel = section.offsetHeight - stage.offsetHeight;
+    var start = vh * .56, finish = wide.matches ? parseFloat(getComputedStyle(stage).top) - travel : Math.max(vh * .08, vh - section.offsetHeight);
+    var target = clamp((start - top) / Math.max(1, start - finish)), dt = Math.min(80, time - last); last = time;
+    progress = progress === null ? target : progress + (target - progress) * (1 - Math.exp(-dt / 70));
+    if (Math.abs(target - progress) < .0005) progress = target;
+    var open = ease(progress), s = 1 + (startScale - 1) * (1 - open);
+    board.style.setProperty('--board-scale', s.toFixed(4));
+    board.style.setProperty('--board-x', (ox * s * (1 - open)).toFixed(2) + 'px');
+    board.style.setProperty('--board-y', (oy * s * (1 - open)).toFixed(2) + 'px');
+    board.style.setProperty('--surrounding-alpha', (.22 + .78 * open).toFixed(3));
+    var entry = ease(clamp((vh - top) / Math.min(vh * .38, stage.offsetHeight * .74)));
+    stage.style.setProperty('--stage-alpha', (.12 + .88 * entry).toFixed(3));
+    if (progress !== target) req();
+  }
+  function req() { if (inView && motion.matches && !frame) frame = requestAnimationFrame(paint) }
+  /* стартовый масштаб: главная карточка занимает 76 % ширины (телефон – 89 %), не больше ×3; сдвиг – чтобы она стояла по центру */
+  function measure() {
+    scene.style.setProperty('--scene-height', scene.offsetHeight + 'px');
+    startScale = Math.max(1, Math.min(3, stage.clientWidth * (wide.matches ? .76 : .89) / featured.offsetWidth));
+    ox = board.clientWidth / 2 - featured.offsetLeft - featured.offsetWidth / 2;
+    oy = board.clientHeight / 2 - featured.offsetTop - featured.offsetHeight / 2;
+    if (!wide.matches) oy -= Math.min(42, stage.clientHeight * .1) / startScale;
+    progress = null; req();
+  }
+  if (!('ResizeObserver' in window) || !motion.matches) return;
+  section.setAttribute('data-motion', '');
+  new IntersectionObserver(function (es) {
+    inView = es[0].isIntersecting;
+    if (inView) { addEventListener('scroll', req, { passive: true }); measure(); section.setAttribute('data-entered', '') }
+    else removeEventListener('scroll', req);
+  }).observe(section);
+  var ro = new ResizeObserver(measure); [board, stage, scene].forEach(function (el) { ro.observe(el) });
+  addEventListener('resize', measure);
+  measure(); paint(performance.now());
+})();
+</script>
+
+<script type="application/json" id="meta">
+{
+  "id": "vitrina-otezd",
+  "nazvanie": "Витрина работ с отъездом камеры и бегущими лентами",
+  "tip": "PROOF",
+  "etap": "BELIEVE",
+  "vopros": "Правда ли эта студия делает хорошие сайты – покажите сразу, без перехода в портфолио?",
+  "smysl": "Сразу после обещания первого экрана человек видит одну работу крупно, будто экран сайта, а при прокрутке камера отъезжает и открывает ещё восемь. Объём и уровень работ доказываются за 2–3 прокрутки, до любых слов про подход. Две ленты крест-накрест на шве несут условия (срок, цена, исходники) и связывают первый экран с витриной.",
+  "setka_d": "Сцена: первый экран по центру (отступ сверху 154–260 px, заголовок 44–90 px, 23 знака в строке), под ним ленты высотой 128–244 px на всю ширину. Витрина – сетка 3×3 на всю ширину, зазор 6–12 px, карточки 16:9, скругление 4–10 px. Сцена витрины липнет под шапкой 80 px и держится 68 % высоты окна прокрутки.",
+  "setka_m": "Фото первого экрана сверху (высота 154–385 px, низ уходит в тёмный фон), заголовок 35–54 px, кнопки столбиком. Ленты наклонены сильнее (5° и −3°). Витрина – сетка 2 в ряд, зазор 7 px, отступы 14 px сверху и 18 px снизу, 9-я карточка на всю ширину. Отъезд камеры тот же, но без прилипания – идёт за обычной прокруткой.",
+  "animaciya": [
+    "Ленты: задняя – тёмная с контурным текстом, наклон 2,5°, едет вправо за 50 с; передняя – белая, наклон −2°, едет влево за 34 с; бесконечно, шов закрыт дублем полосы",
+    "Витрина появляется прозрачностью за 0,8 с cubic-bezier(.2,.65,.3,1), когда входит в окно",
+    "Старт: центральная карточка увеличена так, что занимает 76 % ширины окна (телефон 89 %, не больше ×3) и стоит по центру; соседние на 22 % прозрачности",
+    "Отъезд: от «верх витрины на 56 % высоты окна» до «прилипшая витрина пройдена» масштаб плавно идёт к 1, сдвиг к 0, соседи проявляются до 100 %; кривая smoothstep, сглаживание за прокруткой с постоянной 70 мс",
+    "Вся витрина при входе проявляется с 12 % до 100 % на первых 38 % высоты окна",
+    "Переход: сцена (первый экран + витрина) липнет, следующая секция с z-index выше наезжает на неё сверху"
+  ],
+  "kak_rabotaet": [
+    "Скрипт пишет в сетку CSS-переменные --board-scale, --board-x, --board-y, --surrounding-alpha, в сцену – --stage-alpha; вся анимация – transform и opacity",
+    "Прилипание: у витрины position: sticky на высоту окна минус шапка и пустой хвост 68svh – это путь камеры; у сцены sticky с top = min(0, 100dvh – высота сцены)",
+    "Пересчёт размеров – ResizeObserver на сетке, витрине и сцене; прокрутка слушается только пока витрина в окне (IntersectionObserver)",
+    "При prefers-reduced-motion: reduce – обычная сетка без отъезда и прилипания, ленты стоят",
+    "У образца карточки – скриншоты первых экранов 9 своих сайтов (webp 1440×810–1000, loading=lazy), центральная помечена data-featured"
+  ],
+  "kogda": "Студия, агентство, архитектор, производитель – кто продаёт результат, который можно показать картинкой: сайты, интерьеры, кухни, фасады. Сразу вторым экраном после оффера, когда работ не меньше 6–9 и они сильные.",
+  "ne_kogda": "Работ меньше 6 или они разнородные по качеству – отъезд покажет слабые. Услуга без визуального результата (юрист, бухгалтер). Страница под мобильный трафик с тяжёлыми скриншотами без сжатия – витрина съест скорость.",
+  "u_cerusa": "Образец – страница разработки сайтов muchmore.pro/website-development, снято 07.12.2026. Тёмная сцена #1b1c15, витрина #161514, ленты белая и чёрная с контурным текстом, 9 скриншотов своих сайтов, центральный – сайт ремонтного бюро. В демо поведение и сетка образца, вместо скриншотов – схемы первых экранов, текст свой.",
+  "sled": "Следующий блок наезжает на витрину и объясняет, почему эти работы получились: подход, отличие от типичных подрядчиков.",
+  "vid": ["d", "m"],
+  "vysota": {"d": 760, "m": 720},
+  "cerus_blok": null
+}
+</script>
+</body>
+</html>
