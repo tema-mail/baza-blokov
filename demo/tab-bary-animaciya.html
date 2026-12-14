@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Демо: 6 таб-баров с анимацией активного пункта</title>
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+/* Переменные, которые плавно анимируются (края подсветки и центр лупы) */
+@property --pl{syntax:'<length>';inherits:false;initial-value:0px}
+@property --pr{syntax:'<length>';inherits:false;initial-value:0px}
+@property --mx{syntax:'<length>';inherits:true;initial-value:0px}
+
+/* Сцена тёмная при любой теме базы – так у образца */
+.st{position:relative;overflow:hidden;min-height:100svh;background:#05020c;color:#fff;padding:56px 16px 72px;isolation:isolate}
+.st i.bl{position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);pointer-events:none}
+.bl1{width:520px;height:520px;left:-260px;top:120px;background:#3a22b0;opacity:.9}
+.bl2{width:460px;height:520px;right:-230px;top:46%;background:#035a73;opacity:.8}
+.bl3{width:560px;height:420px;left:50%;bottom:-200px;transform:translateX(-50%);background:#5e1640;opacity:.85}
+.hd{text-align:center;margin-bottom:40px}
+.hd h1{font:800 40px/1.05 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em}
+.hd h1 em{font:italic 400 44px/1 Georgia,"Times New Roman",serif;color:#d3f461;letter-spacing:0;margin-left:.12em}
+.hd p{margin-top:12px;font:500 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:rgb(255 255 255/.55)}
+.tour{margin-top:16px;height:32px;padding:0 14px;border-radius:99px;border:1px solid rgb(255 255 255/.16);font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:rgb(255 255 255/.7);background:rgb(255 255 255/.04)}
+.tour[aria-pressed=true]{color:#0c1405;background:#c2fe4f;border-color:#c2fe4f}
+.grid{display:grid;gap:36px;max-width:448px;margin:0 auto}
+@media (min-width:1000px){.bl1{left:calc(50% - 760px);top:60px;width:640px;height:600px}.bl2{right:calc(50% - 720px);top:30%}.bl3{bottom:-180px}}
+@media (min-width:1000px){.grid{grid-template-columns:448px 448px;max-width:none;justify-content:center;gap:44px 64px}}
+.it{transition:opacity .45s}
+.grid.touring .it:not(.f){opacity:.32}
+.lb{margin:0 0 20px 2px;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-transform:uppercase;color:rgb(255 255 255/.42)}
+.lb b{color:#c2fe4f;margin-right:4px}
+
+/* Общая плашка: стекло, высота 62, полное скругление, 5 равных пунктов */
+.tb{position:relative;height:62px;border-radius:31px;display:flex;background:linear-gradient(180deg,rgb(255 255 255/.075),rgb(255 255 255/.03));border:1px solid rgb(255 255 255/.11);box-shadow:inset 0 1px 0 rgb(255 255 255/.07),0 12px 30px rgb(0 0 0/.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-tap-highlight-color:transparent}
+.tb button{flex:1 1 0;min-width:0;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:rgb(200 194 238/.55);font:600 10px/1 system-ui,-apple-system,sans-serif;transition:color .3s}
+.tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tb button.on{color:#fff}
+.tb.nolab button span{display:none}
+
+/* 01 Жидкое стекло: пилюля перетекает – передний край быстрее заднего */
+.k1 .pill{position:absolute;z-index:1;top:6px;bottom:6px;left:var(--pl);width:calc(var(--pr) - var(--pl));border-radius:25px;background:linear-gradient(180deg,rgb(255 255 255/.26),rgb(255 255 255/.12));border:1px solid rgb(255 255 255/.32);box-shadow:inset 0 1px 1px rgb(255 255 255/.45),inset 0 -6px 12px rgb(0 0 0/.12),0 4px 14px rgb(0 0 0/.25);transition:--pl var(--tl,.6s) var(--el,ease),--pr var(--tr,.6s) var(--er,ease)}
+.k1 button.on{color:#fff}
+
+/* 02 Светящаяся линия: линия ползёт гусеницей, иконка светится */
+.k2 .ln{position:absolute;z-index:1;bottom:9px;height:3px;left:var(--pl);width:calc(var(--pr) - var(--pl));border-radius:3px;background:#49dbfd;box-shadow:0 0 6px #49dbfd,0 0 16px rgb(73 219 253/.65);transition:--pl var(--tl,.6s) var(--el,ease),--pr var(--tr,.6s) var(--er,ease)}
+.k2 button.on{color:#6fe4ff}
+.k2 button.on svg{filter:drop-shadow(0 0 5px rgb(73 219 253/.9))}
+
+/* 03 Растущая пилюля: активный пункт шире в 1,8 раза, лаймовый, с подписью */
+.k3{padding:8px}
+.k3 button{flex-grow:1;transition:flex-grow .42s cubic-bezier(.3,1.25,.45,1),color .3s}
+.k3 button.on{flex-grow:1.8;color:#0d1606}
+.k3 .bx{position:absolute;inset:0;border-radius:23px;background:#c2fe4f;opacity:0;transform:scale(.6);transition:opacity .32s,transform .42s cubic-bezier(.3,1.25,.45,1)}
+.k3 button.on .bx{opacity:1;transform:none}
+.k3 button{flex-direction:row;gap:7px}
+.k3 button span{position:relative;max-width:0;opacity:0;overflow:hidden;font-size:13px;font-weight:700;transition:max-width .42s cubic-bezier(.3,1.1,.45,1),opacity .25s}
+.k3 button.on span{max-width:80px;opacity:1;transition-delay:0s,.12s}
+.k3 svg{position:relative}
+
+/* 04 Док с выемкой: шар над плашкой, под ним выемка, оба едут к пункту */
+.k4{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.k4 .shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;stroke:none;fill:none;stroke-width:1}
+.k4 .ball{position:absolute;z-index:3;top:-15px;left:0;width:51px;height:51px;margin-left:-25.5px;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 36% 30%,#a28fff,#6143f5 58%,#4a2fd8);box-shadow:0 8px 22px rgb(97 67 245/.55),inset 0 1px 1px rgb(255 255 255/.45);pointer-events:none}
+.k4 .ball svg{width:18px;height:18px}
+.k4 button.on svg{opacity:0}
+.k4 button svg{transition:opacity .2s}
+
+/* 05 Прыгающая точка: точка перелетает дугой и приземляется с кругом */
+.k5 .dot{position:absolute;z-index:3;left:0;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ff5d9a;box-shadow:0 0 8px #ff4f94,0 0 16px rgb(255 79 148/.5);pointer-events:none}
+.k5 .ring{position:absolute;z-index:2;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid #ff5d9a;opacity:0;pointer-events:none}
+.k5 .ring.go{animation:ring .5s ease-out}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(3.4)}}
+.k5 button.on{color:#ff7aab}
+
+/* 06 Лупа: стеклянный круг больше плашки, внутри всё увеличено в 1,35 раза */
+.k6{--mx:0px}
+.k6 .lens{position:absolute;z-index:3;top:-6px;left:calc(var(--mx) - 36px);width:72px;height:72px;border-radius:50%;overflow:hidden;pointer-events:none;background:rgb(98 52 86/.86);-webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3);border:1.5px solid rgb(255 255 255/.28);box-shadow:inset 0 10px 16px rgb(255 255 255/.12),inset 0 -8px 14px rgb(0 0 0/.25),0 10px 26px rgb(0 0 0/.45);transition:--mx .55s cubic-bezier(.34,1.56,.64,1)}
+.k6 .lens.wob{animation:wob .55s cubic-bezier(.3,1.4,.5,1)}
+@keyframes wob{0%{transform:scale(1)}30%{transform:scale(1.12,.9)}60%{transform:scale(.95,1.05)}100%{transform:scale(1)}}
+.k6 .zoom{position:absolute;top:6px;left:calc(36px - var(--mx));height:62px;display:flex;transform:scale(1.35);transform-origin:var(--mx) 38px}
+.k6 button.on>*{opacity:0}
+.k6 button>*{transition:opacity .2s}
+.k6 .zoom div{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font:600 10px/1 system-ui,-apple-system,sans-serif}
+
+@media (max-width:420px){.hd h1{font-size:34px}.hd h1 em{font-size:38px}.st{padding-top:44px}}
+@media (prefers-reduced-motion:reduce){.k1 .pill,.k2 .ln,.k6 .lens,.k3 button,.k3 .bx,.k3 button span{transition:none}}
+</style>
+</head>
+<body>
+<main class="st" id="blok">
+  <i class="bl bl1"></i><i class="bl bl2"></i><i class="bl bl3"></i>
+  <header class="hd">
+    <h1>Шесть таб-баров. <em>Живые.</em></h1>
+    <p>нажми · посмотри · возьми в проект</p>
+    <button class="tour" id="tour" type="button" aria-pressed="false">Автопоказ</button>
+  </header>
+  <div class="grid" id="grid">
+    <section class="it"><p class="lb"><b>01</b> – Жидкое стекло</p><nav class="tb k1" data-k="1" data-on="0"><i class="pill"></i></nav></section>
+    <section class="it"><p class="lb"><b>02</b> – Светящаяся линия</p><nav class="tb k2 nolab" data-k="2" data-on="2"><i class="ln"></i></nav></section>
+    <section class="it"><p class="lb"><b>03</b> – Растущая пилюля</p><nav class="tb k3" data-k="3" data-on="0"></nav></section>
+    <section class="it"><p class="lb"><b>04</b> – Док с выемкой</p><nav class="tb k4 nolab" data-k="4" data-on="2"><svg class="shape" aria-hidden="true"><defs><mask id="nm"><rect class="mr" fill="#fff"/><path class="mb" fill="#000"/></mask><clipPath id="nc"><rect class="cr"/></clipPath></defs><rect class="fr" mask="url(#nm)" fill="url(#ng)"/><rect class="sr" mask="url(#nm)" fill="none" stroke="#fff" stroke-opacity=".12"/><path class="sb" clip-path="url(#nc)" fill="none" stroke="#fff" stroke-opacity=".12"/><linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".075"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient></svg><span class="ball"></span></nav></section>
+    <section class="it"><p class="lb"><b>05</b> – Прыгающая точка</p><nav class="tb k5 nolab" data-k="5" data-on="1"><i class="ring"></i><i class="dot"></i></nav></section>
+    <section class="it"><p class="lb"><b>06</b> – Лупа</p><nav class="tb k6" data-k="6" data-on="2"><span class="lens"><span class="zoom"></span></span></nav></section>
+  </div>
+</main>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var IC = {
+    dom: '<path d="M4 10.5 12 4l8 6.5V20h-5v-5.5h-6V20H4z"/>',
+    poisk: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+    plus: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+    chat: '<path d="M5 6.5h14v9.5H10l-4 3v-3H5z"/>',
+    ya: '<circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c1-3.8 3.8-5.8 7-5.8s6 2 7 5.8"/>'
+  };
+  var T = [['dom', 'Главная'], ['poisk', 'Поиск'], ['plus', 'Создать'], ['chat', 'Чаты'], ['ya', 'Профиль']];
+  var svg = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>' };
+  var reduce = window.Kit ? Kit.reduce : false;
+  var bars = [].slice.call(document.querySelectorAll('.tb'));
+  var ease = function (p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2 };
+
+  /* Пункты: одинаковые 5 кнопок в каждой плашке */
+  bars.forEach(function (bar) {
+    T.forEach(function (t, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', t[1]);
+      b.innerHTML = (bar.dataset.k === '3' ? '<i class="bx"></i>' : '') + svg(t[0]) + '<span>' + t[1] + '</span>';
+      b.addEventListener('click', function (e) { if (e.isTrusted) stopTour(); pick(bar, i) });
+      bar.appendChild(b);
+    });
+    if (bar.dataset.k === '6') bar.querySelector('.zoom').innerHTML = T.map(function (t) { return '<div>' + svg(t[0]) + '<span>' + t[1] + '</span></div>' }).join('');
+  });
+
+  var btns = function (bar) { return [].slice.call(bar.querySelectorAll(':scope > button')) };
+  var cx = function (bar, i) { var b = btns(bar)[i]; return b.offsetLeft + b.offsetWidth / 2 };
+
+  /* Края подсветки: передний край идёт быстрее заднего – так получается перетекание */
+  function edges(bar, i, inst) {
+    var b = btns(bar)[i], el = bar.querySelector(bar.dataset.k === '1' ? '.pill' : '.ln');
+    var l, r;
+    if (bar.dataset.k === '1') { l = b.offsetLeft + 8; r = b.offsetLeft + b.offsetWidth - 8 }
+    else { var c = b.offsetLeft + b.offsetWidth / 2; l = c - 14; r = c + 14 }
+    var old = parseFloat(getComputedStyle(el).getPropertyValue('--pl')) || 0;
+    var right = l > old, fast = bar.dataset.k === '1' ? '.34s' : '.28s', slow = bar.dataset.k === '1' ? '.62s' : '.6s';
+    var eF = 'cubic-bezier(.2,.9,.3,1.18)', eS = 'cubic-bezier(.55,0,.25,1.08)';
+    if (inst || reduce) { el.style.transition = 'none' } else { el.style.transition = '' }
+    el.style.setProperty('--tl', right ? slow : fast); el.style.setProperty('--el', right ? eS : eF);
+    el.style.setProperty('--tr', right ? fast : slow); el.style.setProperty('--er', right ? eF : eS);
+    el.style.setProperty('--pl', l + 'px'); el.style.setProperty('--pr', r + 'px');
+    if (inst) { el.offsetWidth; el.style.transition = '' }
+  }
+
+  /* 04: контур плашки с выемкой в точке x */
+  function notch(bar, x) {
+    var w = bar.offsetWidth, h = bar.offsetHeight, s = bar.querySelector('.shape');
+    s.setAttribute('viewBox', '0 0 ' + w + ' ' + h); s.setAttribute('width', w); s.setAttribute('height', h);
+    ['mr', 'cr', 'fr', 'sr'].forEach(function (c) {
+      var r = s.querySelector('.' + c), o = c === 'sr' ? .5 : 0;
+      r.setAttribute('x', o); r.setAttribute('y', c === 'mr' ? -40 : o); r.setAttribute('width', w - 2 * o); r.setAttribute('height', c === 'mr' ? h + 80 : h - 2 * o);
+      if (c !== 'mr') { r.setAttribute('rx', h / 2 - o); r.setAttribute('ry', h / 2 - o) }
+    });
+    var cv = 'M' + (x - 56) + ',0 C' + (x - 38) + ',0 ' + (x - 36) + ',41 ' + x + ',41 C' + (x + 36) + ',41 ' + (x + 38) + ',0 ' + (x + 56) + ',0';
+    s.querySelector('.mb').setAttribute('d', 'M' + (x - 56) + ',-2 ' + cv.slice(cv.indexOf('C')) + ' L' + (x + 56) + ',-2Z');
+    s.querySelector('.sb').setAttribute('d', cv);
+  }
+
+  var anim = {};
+  function tween(key, ms, step, done) {
+    cancelAnimationFrame(anim[key]);
+    if (reduce) { step(1); done && done(); return }
+    var t0 = performance.now();
+    (function f(t) { var p = Math.min(1, (t - t0) / ms); step(p); if (p < 1) anim[key] = requestAnimationFrame(f); else done && done() })(t0);
+  }
+
+  function pick(bar, i, inst) {
+    var k = bar.dataset.k, prev = +bar.dataset.on, list = btns(bar);
+    list.forEach(function (b, j) { b.classList.toggle('on', j === i); b.setAttribute('aria-current', j === i ? 'page' : 'false') });
+    bar.dataset.on = i;
+    if (k === '1' || k === '2') edges(bar, i, inst);
+    if (k === '4') {
+      var ball = bar.querySelector('.ball'), x0 = parseFloat(bar.dataset.x || cx(bar, i)), x1 = cx(bar, i), dir = x1 > x0 ? 1 : -1, swapped = false;
+      if (inst || x0 === x1) { bar.dataset.x = x1; notch(bar, x1); ball.style.transform = 'translateX(' + x1 + 'px)'; ball.innerHTML = svg(T[i][0]); return }
+      tween('b' + k, 600, function (p) {
+        var e = ease(p), x = x0 + (x1 - x0) * e, sc = 1 - .14 * Math.sin(Math.PI * p);
+        bar.dataset.x = x; notch(bar, x);
+        if (!swapped && p > .5) { ball.innerHTML = svg(T[i][0]); swapped = true }
+        ball.style.transform = 'translateX(' + x + 'px) scale(' + sc + ') rotate(' + (dir * 360 * e) + 'deg)';
+      });
+    }
+    if (k === '5') {
+      var dot = bar.querySelector('.dot'), ring = bar.querySelector('.ring'), a = cx(bar, prev), z = cx(bar, i), Y = 22;
+      var put = function (x, y, sx, sy) { dot.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sx + ',' + sy + ')' };
+      if (inst || a === z) { put(z, Y, 1, 1); ring.style.left = z + 'px'; ring.style.transform = 'translateY(' + Y + 'px)'; return }
+      tween('b' + k, 600, function (p) {
+        var e = ease(p), x = a + (z - a) * e, y = Y - 40 * 4 * p * (1 - p), st = p < .15 ? 1 + 2 * p : 1.3 - .3 * p;
+        put(x, y, 1 / Math.sqrt(st), st);
+      }, function () {
+        ring.style.left = z + 'px'; ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+        tween('s' + k, 320, function (p) {
+          var sx = p < .35 ? 1 + .9 * p / .35 : p < .7 ? 1.9 - 1 * (p - .35) / .35 : .9 + .1 * (p - .7) / .3;
+          put(z, Y, sx, 1 / sx);
+        });
+      });
+      ring.style.transform = 'translateY(' + Y + 'px)';
+    }
+    if (k === '6') {
+      var lens = bar.querySelector('.lens'), zoom = bar.querySelector('.zoom');
+      zoom.style.width = bar.clientWidth + 'px';
+      if (inst) lens.style.transition = 'none';
+      bar.style.setProperty('--mx', cx(bar, i) + 'px');
+      if (inst) { lens.offsetWidth; lens.style.transition = '' }
+      else if (!reduce) { lens.classList.remove('wob'); void lens.offsetWidth; lens.classList.add('wob') }
+    }
+  }
+
+  function layout() { bars.forEach(function (bar) { if (bar.dataset.k === '4') bar.dataset.x = ''; pick(bar, +bar.dataset.on, true) }) }
+  layout();
+  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(layout, 80) });
+
+  /* Автопоказ как в образце: по очереди каждая плашка, остальные приглушены */
+  var SEQ = [[0, 3], [0, 1], [0, 4], [1, 4], [1, 0], [1, 3], [2, 2], [2, 4], [2, 1], [3, 0], [3, 4], [3, 2], [4, 4], [4, 0], [4, 2], [5, 0], [5, 4], [5, 2]];
+  var grid = document.getElementById('grid'), tb = document.getElementById('tour'), items = [].slice.call(grid.children), timer = null, auto = null, n = 0;
+  function step() {
+    var s = SEQ[n % SEQ.length];
+    items.forEach(function (it, j) { it.classList.toggle('f', j === s[0]) });
+    pick(bars[s[0]], s[1]);
+    n++;
+    timer = setTimeout(step, SEQ[n % SEQ.length][0] !== s[0] ? 1300 : 950);
+  }
+  function startTour() { if (timer) return; grid.classList.add('touring'); tb.setAttribute('aria-pressed', 'true'); timer = setTimeout(step, 400) }
+  function stopTour() { clearTimeout(auto); clearTimeout(timer); timer = null; grid.classList.remove('touring'); tb.setAttribute('aria-pressed', 'false') }
+  tb.addEventListener('click', function () { clearTimeout(auto); timer ? stopTour() : startTour() });
+  if (!reduce) auto = setTimeout(startTour, 1200);
+})();
+</script>
+
+<script type="application/json" id="meta">
+{
+  "id": "tab-bary-animaciya",
+  "nazvanie": "6 таб-баров с анимацией активного пункта",
+  "tip": "SYS",
+  "etap": "ACT",
+  "vopros": "Как показать, где я сейчас в приложении или на сайте, и сделать нажатие на пункт меню приятным?",
+  "smysl": "Набор из шести нижних меню на 5 пунктов с разной анимацией выбора: перетекающее стекло, светящаяся линия, растущая лаймовая пилюля, шар с выемкой, прыгающая точка, лупа. Анимация подтверждает нажатие и показывает активный раздел – меню кажется живым и дорогим. Выбирается один вариант под характер бренда.",
+  "setka_d": "Демо: заголовок по центру, плашки в сетку 2 колонки по 448 px, зазор 44 по вертикали и 64 по горизонтали. В проекте таб-бар живёт только на телефоне – на десктопе его роль играет шапка.",
+  "setka_m": "Плашка 358–448 px на всю ширину с отступом 16 px, высота 62 px, скругление 31 px, стекло (белый 7,5–3 %, рамка 11 %, размытие 18 px). 5 равных пунктов: иконка 18 px, подпись 10 px под ней. В 03 отступ внутри 8 px, активный пункт шире в 1,8 раза. В 04 шар 51 px торчит над плашкой на 15 px, выемка шириной 112 px и глубиной 41 px. В 06 круг 72 px выходит за плашку на 5 px сверху и снизу.",
+  "animaciya": [
+    "01 Жидкое стекло: пилюля 8 px от краёв пункта; передний край доезжает за 0,34 с с перелётом cubic-bezier(.2,.9,.3,1.18), задний – за 0,62 с, поэтому в пути пилюля растягивается в 1,5–2 раза и перетекает",
+    "02 Светящаяся линия: линия 28×3 px, #49dbfd со свечением 6 и 16 px; передний край за 0,28 с, задний за 0,6 с – ползёт гусеницей; активная иконка голубая со свечением",
+    "03 Растущая пилюля: ширина пункта flex-grow 1 → 1,8 за 0,42 с с лёгким перелётом; фон #c2fe4f проявляется за 0,32 с из масштаба 0,6; подпись 13 px выезжает с задержкой 0,12 с; старая пилюля сжимается и гаснет одновременно",
+    "04 Док с выемкой: шар и выемка едут к пункту за 0,6 с (ease-in-out), в середине шар уменьшается на 14 %, иконка в шаре делает полный оборот по направлению движения и меняется на середине пути; иконка пункта под шаром скрыта",
+    "05 Прыгающая точка: точка 8 px #ff5d9a перелетает дугой высотой 40 px (верх дуги чуть выше иконок) за 0,6 с, на взлёте вытягивается, при посадке сплющивается до 1,9×0,5 за 0,32 с, от места посадки расходится круг ×3,4 за 0,5 с",
+    "06 Лупа: круг 72 px переезжает за 0,55 с с перелётом cubic-bezier(.34,1.56,.64,1) и покачивается (1,12×0,9 → 0,95×1,05 → 1); всё под ним увеличено в 1,35 раза, при переезде соседние пункты тоже проходят под увеличением",
+    "Автопоказ: через 1,2 с после загрузки плашки по очереди нажимаются (шаг 0,95 с, смена плашки 1,3 с), остальные приглушены до 32 %; первое касание человека автопоказ выключает"
+  ],
+  "kak_rabotaet": [
+    "01 и 02 – одна механика: края подсветки – CSS-переменные --pl и --pr через @property, скрипт ставит им разное время перехода в зависимости от направления",
+    "03 – только CSS: flex-grow у кнопки, фон и подпись по классу .on",
+    "04 – контур плашки рисуется SVG: прямоугольник со скруглением минус выемка по маске, обводка выемки обрезана по плашке; положение шара и выемки считает requestAnimationFrame",
+    "05 – дуга и сплющивание точки – requestAnimationFrame, круг посадки – CSS-анимация",
+    "06 – внутри круга копия ряда пунктов со scale(1.35) и transform-origin в центре круга; центр круга – переменная --mx через @property",
+    "Подсветка ставится по offsetLeft кнопок и пересчитывается при смене ширины окна; у активного пункта aria-current=\"page\"; при prefers-reduced-motion все переходы мгновенные, автопоказа нет"
+  ],
+  "kogda": "Сайт или веб-приложение с нижним меню на телефоне: кабинет, каталог, сервис записи. Тихие варианты 01 и 02 – для премиальных и технических брендов, 03 и 05 – для ярких и молодых, 04 – когда центральное действие главное («Записаться», «Создать»), 06 – как витрина и вау-эффект.",
+  "ne_kogda": "Одностраничный лендинг под одно действие – там нижнее меню спорит с липкой кнопкой заявки. Больше 5 пунктов – анимация теряется, лучше «Ещё». 04 и 06 не ставить на светлую тему без перерисовки: стекло и свечение рассчитаны на тёмный фон.",
+  "u_cerusa": "Образец – рилс @uiximran в Instagram (instagram.com/reel/Dg2KJZ4xK5g), опубликован 12.12.2026, снято по кадрам 14.12.2026 (видео 720×1280, 27 с, раскадровка по 10 кадров в секунду – кода у образца нет, тайминги и кривые подобраны по кадрам). У образца англоязычный заголовок с курсивным лаймовым акцентом, моноширинные подписи разделов, пункты Home, Search, Create, Alerts, Profile, финальная карточка «напиши номер в комментарии». В демо сетка, размеры (масштаб 0,8 от видео), цвета и движения образца, текст, иконки и порядок показа свои, финальной карточки нет.",
+  "sled": "Таб-бар стоит поверх всех экранов; рядом с ним по странице – липкая кнопка главного действия только там, где таб-бара нет.",
+  "vid": ["d", "m"],
+  "vysota": {"d": 720, "m": 1000},
+  "cerus_blok": null
+}
+</script>
+</body>
+</html>
