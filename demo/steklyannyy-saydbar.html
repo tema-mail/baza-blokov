@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Демо: стеклянный сайдбар, который раскрывается из иконок</title>
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+/* Сцена тёмная при любой теме базы – так у образца. Фон свой: серые шары под стеклом и зелёное свечение */
+.st{position:relative;overflow:hidden;min-height:100svh;background:#000;color:#fff;padding:28px 16px 40px;isolation:isolate;--g:#23c776}
+.st .fon{position:absolute;inset:0;z-index:-2;transition:filter .45s;background:
+  radial-gradient(circle at 50% 50%,#d9d9d9 0,#8d8d8d 9%,#2a2a2a 19%,transparent 20%) calc(50% - 250px) 140px/360px 360px no-repeat,
+  radial-gradient(circle at 50% 50%,#e6e6e6 0,#9a9a9a 10%,#2e2e2e 21%,transparent 22%) calc(50% + 240px) 40px/420px 420px no-repeat,
+  radial-gradient(circle at 50% 50%,#cfcfcf 0,#7c7c7c 11%,#262626 22%,transparent 23%) calc(50% + 40px) 330px/520px 520px no-repeat,
+  radial-gradient(circle at 50% 50%,#bdbdbd 0,#6d6d6d 10%,#202020 21%,transparent 22%) calc(50% - 300px) 560px/460px 460px no-repeat,
+  radial-gradient(circle at 50% 50%,#dcdcdc 0,#8a8a8a 9%,#262626 20%,transparent 21%) calc(50% + 300px) 620px/380px 380px no-repeat,
+  linear-gradient(115deg,#0a0a0a,#3a3a3a 48%,#0b0b0b)}
+.st .glow{position:absolute;z-index:-1;left:50%;top:52%;width:300px;height:340px;transform:translate(-50%,-50%);border-radius:50%;background:var(--g);filter:blur(70px);opacity:.55;pointer-events:none;transition:opacity .45s}
+.st.night .fon{filter:brightness(.42)}
+.st.night .glow{opacity:.42}
+.hd{text-align:center;margin-bottom:18px}
+.hd h1{font:800 26px/1.1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em}
+.hd p{margin-top:6px;font:500 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:rgb(255 255 255/.55)}
+.tour{margin-top:12px;height:28px;padding:0 12px;border-radius:99px;border:1px solid rgb(255 255 255/.16);font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:rgb(255 255 255/.7);background:rgb(255 255 255/.04)}
+.tour[aria-pressed=true]{color:#04140b;background:var(--g);border-color:var(--g)}
+.stage{display:flex;justify-content:center}
+
+/* Панель: свёрнута 68 px, раскрыта 276 px, высота 716, скругление 32. Растёт от центра, иконки стоят на месте (центр 34 px) */
+.sb{--w:68px;--pt:28px;--t:.14s cubic-bezier(.3,.7,.2,1);position:relative;width:var(--w);height:min(716px,calc(100svh - 118px));min-height:560px;transition:width var(--t);font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+.sb.open{--w:276px;--pt:49px}
+.in{position:absolute;inset:0;border-radius:32px;overflow:hidden;display:flex;flex-direction:column;padding-top:var(--pt);transition:padding var(--t),background .45s,border-color .45s;
+  background:linear-gradient(180deg,rgb(160 160 160/.46),rgb(120 120 120/.4));border:1px solid rgb(255 255 255/.16);box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 24px 60px rgb(0 0 0/.45);-webkit-backdrop-filter:blur(26px) saturate(1.15);backdrop-filter:blur(26px) saturate(1.15)}
+.st.night .in{background:linear-gradient(180deg,rgb(30 30 31/.8),rgb(16 16 17/.82));border-color:rgb(255 255 255/.09)}
+.sb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb button{-webkit-tap-highlight-color:transparent}
+/* всё, кроме иконок, при сворачивании уходит в размытие */
+.tx{white-space:nowrap;transition:opacity .16s,filter .16s}
+.sb:not(.open) .tx{opacity:0;filter:blur(6px);pointer-events:none}
+
+.dots{position:absolute;top:17px;left:20px;display:flex;gap:7px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#ff5f57}
+.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.arr{position:absolute;top:13px;right:14px;display:flex;gap:6px}
+.arr b,.ic{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgb(255 255 255/.1);color:rgb(255 255 255/.6)}
+.arr svg,.ic svg{width:12px;height:12px;stroke-width:2}
+.sb:not(.open) .dots,.sb:not(.open) .arr{opacity:0;transition:opacity .1s}
+
+.head{position:relative;height:36px;display:flex;align-items:center;padding-left:16px;flex:none}
+.logo{width:36px;height:36px;border-radius:50%;background:var(--g);color:#05210f;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgb(35 199 118/.4)}
+.logo svg{stroke-width:2.2}
+.brand{margin-left:11px}
+.brand b{display:block;font:700 19px/1.05 system-ui,sans-serif;letter-spacing:-.01em}
+.brand small{font-size:11.5px;color:rgb(255 255 255/.62)}
+.more{position:absolute;right:38px;top:9px;color:rgb(255 255 255/.85)}
+.more svg{fill:currentColor;stroke:none}
+/* кнопка раскрыть/свернуть – белый круг 28 px на правом краю на высоте логотипа */
+.tg{position:absolute;z-index:3;top:calc(var(--pt) + 4px);left:calc(100% - 14px);width:28px;height:28px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 4px 14px rgb(0 0 0/.35);transition:top var(--t),transform .2s}
+.tg svg{width:14px;height:14px;stroke-width:2.4;transition:transform var(--t)}
+.sb.open .tg svg{transform:rotate(180deg)}
+.tg.hv,.tg:hover{transform:scale(1.08)}
+
+.body{position:relative;flex:1;min-height:0}
+.main,.pv{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .2s,filter .2s}
+.pv{opacity:0;filter:blur(12px);pointer-events:none}
+.sb.pl .main{opacity:0;filter:blur(12px);pointer-events:none}
+.sb.pl .pv{opacity:1;filter:none;pointer-events:auto}
+
+.srch{margin:11px 14px 0;height:40px;width:40px;border-radius:12px;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.12);display:flex;align-items:center;padding-left:10px;color:rgb(255 255 255/.8);transition:width var(--t),margin var(--t);flex:none;overflow:hidden}
+.sb.open .srch{width:calc(100% - 24px);margin:11px 12px 0}
+.srch input{flex:1;min-width:0;background:none;border:0;outline:0;margin-left:11px;font-size:14px;color:#fff}
+.srch input::placeholder{color:rgb(255 255 255/.5)}
+.srch .tx svg{margin-right:12px;color:rgb(255 255 255/.6)}
+
+/* подпись раздела в раскрытом виде, черта 24 px в свёрнутом */
+.lbl{position:relative;height:34px;flex:none}
+.lbl.l2{height:38px}
+.lbl span{position:absolute;left:22px;top:14px;font:600 10px/1 system-ui,sans-serif;letter-spacing:.14em;color:rgb(255 255 255/.48)}
+.lbl.l2 span{top:16px}
+.lbl::after{content:"";position:absolute;left:22px;top:19px;width:24px;height:1px;background:rgb(255 255 255/.2);transition:opacity .12s}
+.lbl.l2::after{top:20px}
+.sb.open .lbl::after{opacity:0}
+.lbl .acts{position:absolute;left:auto;right:16px;top:10px;display:flex;gap:6px}
+.lbl .ic{width:21px;height:21px}
+.lbl .ic.fold svg{transition:transform .2s}
+.sb.fold .lbl .ic.fold svg{transform:rotate(-90deg)}
+
+.it{position:relative;height:34px;flex:none;display:flex;align-items:center;width:100%;text-align:left;color:rgb(255 255 255/.86)}
+.it::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:40px;border-radius:11px;background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.14);opacity:0;transition:opacity .15s,width var(--t)}
+.sb.open .it::before{left:12px;width:calc(100% - 24px)}
+.it:hover::before,.it.hv::before{opacity:1}
+.it>svg{position:relative;margin-left:25px}
+.it .tx{position:relative;margin-left:16px;font-size:15px}
+.it.on{color:#fff}
+.it.on .tx{font-weight:700}
+.it.on::after{content:"";position:absolute;left:0;top:8px;width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--g);box-shadow:0 0 10px var(--g)}
+.it .bdg{position:absolute;margin:0;right:22px;top:9px;height:16px;padding:0 6px;border-radius:5px;font:700 10px/16px system-ui,sans-serif;background:rgb(255 255 255/.16);color:rgb(255 255 255/.85)}
+.bdg.live{background:var(--g);color:#04210f;letter-spacing:.04em}
+.bdg.dot{width:6px;height:6px;padding:0;top:14px;right:26px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
+
+.pls{flex:none;overflow:hidden;height:126px;transition:height .22s cubic-bezier(.3,.7,.2,1),opacity .22s}
+.sb.fold .pls{height:0;opacity:0}
+.row{position:relative;height:42px;display:flex;align-items:center;width:100%;text-align:left}
+.row::before{content:"";position:absolute;left:12px;right:12px;top:3px;bottom:3px;border-radius:11px;background:rgb(255 255 255/.12);opacity:0;transition:opacity .15s}
+.sb.open .row:hover::before,.row.hv::before{opacity:1}
+.cv{position:relative;width:28px;height:28px;border-radius:8px;margin-left:20px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 3px 8px rgb(0 0 0/.25)}
+.cv svg{width:14px;height:14px;stroke-width:2}
+.row .tx{position:relative;margin-left:11px;min-width:0}
+.row b{display:block;font:600 14px/1.15 system-ui,sans-serif}
+.row small{font-size:10.5px;color:rgb(255 255 255/.58)}
+.row.play small{color:var(--g)}
+.row .end{position:absolute;right:24px;top:15px;color:rgb(255 255 255/.5)}
+.row .end svg{width:12px;height:12px}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.eq i{width:2.5px;background:var(--g);border-radius:1px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}.eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+.sb.paused .eq i{animation-play-state:paused}
+.sp{flex:1}
+.nt{position:relative;height:34px;display:flex;align-items:center;width:100%;text-align:left;flex:none;margin-bottom:6px}
+.nt>svg{margin-left:25px}
+.nt .tx{margin-left:16px;font-size:15px}
+.nt .mn,.st.night .nt .su{display:none}
+.st.night .nt .mn{display:block}
+.sw{position:absolute;right:21px;top:7.5px;width:34px;height:19px;border-radius:10px;background:rgb(255 255 255/.28);transition:background .3s,opacity .16s,filter .16s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.st.night .sw{background:var(--g)}
+.st.night .sw::after{transform:translateX(15px)}
+
+/* экран плейлиста внутри панели */
+.pv .top{height:40px;display:flex;align-items:center;margin-top:8px;flex:none}
+.back{width:26px;height:26px;border-radius:50%;background:rgb(255 255 255/.14);display:grid;place-items:center;margin-left:22px;flex:none}
+.back svg{width:14px;height:14px;stroke-width:2.2}
+.pv .top div{margin-left:10px;min-width:0}
+.pv .top b{display:block;font:700 16px/1.15 system-ui,sans-serif}
+.pv .top small{font-size:11px;color:rgb(255 255 255/.6)}
+.hero{position:relative;margin:10px 12px 0;height:133px;border-radius:15px;overflow:hidden;padding:16px;flex:none;background:radial-gradient(120% 90% at 0 0,#2cc787 0,transparent 60%),radial-gradient(90% 110% at 100% 100%,#2974d1 0,transparent 65%),#10383a;box-shadow:0 10px 26px rgb(0 0 0/.35)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;border:1px solid rgb(255 255 255/.16)}
+.hero::before{width:170px;height:170px;right:-50px;top:-60px}
+.hero::after{width:110px;height:110px;right:-20px;top:-30px;background:rgb(255 255 255/.04)}
+.hero small{font:700 9.5px/1 system-ui,sans-serif;letter-spacing:.16em;color:rgb(255 255 255/.8)}
+.hero b{display:block;margin-top:6px;font:800 22px/1.02 system-ui,sans-serif;letter-spacing:-.01em;max-width:150px}
+.hero p{max-width:165px;margin-top:6px;font-size:10.5px;color:rgb(255 255 255/.8)}
+.hero .pp{position:absolute;right:15px;bottom:15px;width:40px;height:40px;border-radius:50%;background:var(--g);color:#04210f;display:grid;place-items:center;box-shadow:0 6px 18px rgb(35 199 118/.45)}
+.pp svg,.pause svg{fill:currentColor;stroke:none;width:14px;height:14px}
+.tr{position:relative;height:44px;display:flex;align-items:center;width:100%;text-align:left;flex:none}
+.tr:first-of-type{margin-top:8px}
+.tr::before{content:"";position:absolute;left:12px;right:12px;top:1px;bottom:1px;border-radius:12px;background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.16);opacity:0;transition:opacity .15s}
+.tr:hover::before,.tr.hv::before{opacity:1}
+.tr .n{position:relative;width:22px;margin-left:24px;text-align:center;font-size:12px;color:rgb(255 255 255/.55)}
+.tr .eq{display:none}
+.tr.play .n>span:first-child{display:none}.tr.play .eq{display:inline-flex}
+.tr .cv{margin-left:16px}
+.tr .tx{position:relative;margin-left:10px;min-width:0;flex:1}
+.tr b{display:block;font:600 14px/1.15 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis}
+.tr.play b{color:var(--g)}
+.tr small{font-size:10.5px;color:rgb(255 255 255/.55)}
+.tr em{position:relative;font-style:normal;font-size:11px;color:rgb(255 255 255/.55);margin-right:22px}
+
+/* низ: черта, сейчас играет, громкость */
+.ln{height:1px;margin:0 22px;background:rgb(255 255 255/.16);flex:none;transition:margin var(--t)}
+.sb.open .ln{margin:0 14px}
+.np{position:relative;height:46px;display:flex;align-items:center;margin-top:6px;flex:none}
+.vin{width:30px;height:30px;margin-left:19px;border-radius:50%;flex:none;background:repeating-radial-gradient(circle,#151515 0 1.5px,#262626 1.5px 3px);display:grid;place-items:center;animation:spin 6s linear infinite;box-shadow:0 2px 8px rgb(0 0 0/.4)}
+.vin i{width:11px;height:11px;border-radius:50%;background:var(--c,#ff9a3d);box-shadow:0 0 0 2px #111}
+.sb.paused .vin{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.np .tx{margin-left:11px;min-width:0}
+.np b{display:block;font:700 14px/1.15 system-ui,sans-serif}
+.np small{font-size:10.5px;color:rgb(255 255 255/.58)}
+.pause{position:absolute;right:16px;top:8px;width:29px;height:29px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center}
+.vol{position:relative;height:32px;display:flex;align-items:center;margin:0 0 14px;flex:none;color:rgb(255 255 255/.7)}
+.vol>svg{margin-left:25px;width:15px;height:15px}
+.vol input{position:absolute;left:50px;width:150px;height:14px;-webkit-appearance:none;appearance:none;background:none;--v:42%}
+.vol input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--g) var(--v),rgb(255 255 255/.25) var(--v))}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;margin-top:-4px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+.vol input::-moz-range-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--g) var(--v),rgb(255 255 255/.25) var(--v))}
+.vol input::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:#fff}
+.vol .qq{position:absolute;right:16px;display:flex;gap:14px}
+.vol .qq svg{width:14px;height:14px}
+
+/* подсказка у свёрнутой панели */
+.tip{position:absolute;z-index:4;left:calc(100% + 12px);top:0;display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;white-space:nowrap;background:rgb(22 22 23/.88);border:1px solid rgb(255 255 255/.1);font:600 11px/1 system-ui,sans-serif;color:#fff;opacity:0;transform:translate(-4px,-50%);transition:opacity .15s,transform .15s;pointer-events:none;box-shadow:0 6px 18px rgb(0 0 0/.35)}
+.tip.on{opacity:1;transform:translate(0,-50%)}
+.tip i{font:700 9px/14px system-ui,sans-serif;font-style:normal;padding:0 5px;border-radius:4px;background:var(--g);color:#04210f;letter-spacing:.04em}
+.tip i:empty{display:none}
+@media (prefers-reduced-motion:reduce){.st *,.st *::before,.st *::after{transition-duration:0s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-comp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="i-sld" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-chd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chl" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="i-chr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+<symbol id="i-dev" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="11" rx="2"/><rect x="14" y="9" width="7" height="11" rx="1.5"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v4M8 3h8l-1 6 3 3v2H6v-2l3-3z"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 2.5 2 3 3 .5-2 0-4 0-6z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M5 10v4M8.5 7v10M12 4v16M15.5 7v10M19 10v4"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+<symbol id="i-city" viewBox="0 0 24 24"><path d="M4 21V9l6-3v15M10 21V3l10 4v14M14 9h2M14 13h2M14 17h2"/></symbol>
+<symbol id="i-water" viewBox="0 0 24 24"><path d="M3 9c3-2 6 2 9 0s6-2 9 0M3 15c3-2 6 2 9 0s6-2 9 0"/></symbol>
+</svg>
+<main class="st" id="blok">
+  <i class="fon"></i><i class="glow"></i>
+  <header class="hd">
+    <h1>Стеклянный сайдбар</h1>
+    <p>раскрыть · листать · свернуть · ночь</p>
+    <button class="tour" id="tour" aria-pressed="true">Автопоказ</button>
+  </header>
+  <div class="stage">
+    <nav class="sb" id="sb" aria-label="Меню плеера">
+      <button class="tg" id="tg" aria-label="Раскрыть меню" aria-expanded="false"><svg><use href="#i-chr"/></svg></button>
+      <div class="tip" id="tip"><span></span><i></i></div>
+      <div class="in">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="arr"><b><svg><use href="#i-chl"/></svg></b><b><svg><use href="#i-chr"/></svg></b></div>
+        <div class="head">
+          <span class="logo"><svg><use href="#i-wave"/></svg></span>
+          <span class="brand tx"><b>Плеер</b><small>Музыка без пауз</small></span>
+          <span class="more tx"><svg><use href="#i-more"/></svg></span>
+        </div>
+        <div class="body">
+          <div class="main">
+            <label class="srch" data-tip="Поиск" id="srch"><svg><use href="#i-srch"/></svg><input class="tx" placeholder="Поиск" aria-label="Поиск" tabindex="-1"><span class="tx"><svg><use href="#i-sld"/></svg></span></label>
+            <div class="lbl"><span class="tx">МЕНЮ</span></div>
+            <div id="menu"></div>
+            <div class="lbl l2"><span class="tx">ПЛЕЙЛИСТЫ</span><span class="acts tx"><button class="ic" aria-label="Новый плейлист"><svg><use href="#i-plus"/></svg></button><button class="ic fold" id="fold" aria-label="Свернуть плейлисты"><svg><use href="#i-chd"/></svg></button></span></div>
+            <div class="pls" id="pls"></div>
+            <div class="sp"></div>
+            <button class="nt" id="nt" data-tip="Ночной режим"><svg class="su"><use href="#i-sun"/></svg><svg class="mn"><use href="#i-moon"/></svg><span class="tx">Ночной режим</span><i class="sw tx"></i></button>
+          </div>
+          <div class="pv" id="pv"></div>
+        </div>
+        <div class="ln"></div>
+        <div class="np"><span class="vin" id="vin"><i></i></span><span class="tx"><b id="npt"></b><small id="npa"></small></span><button class="pause tx" id="pause" aria-label="Пауза"><svg><use href="#i-pause"/></svg></button></div>
+        <div class="vol"><svg><use href="#i-vol"/></svg><input class="tx" type="range" id="vol" value="42" aria-label="Громкость"><span class="qq tx"><svg><use href="#i-list"/></svg><svg><use href="#i-dev"/></svg></span></div>
+      </div>
+    </nav>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s) }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)) };
+  var st = $('#blok'), sb = $('#sb'), tg = $('#tg'), tip = $('#tip');
+  var MENU = [['home', 'Главная'], ['comp', 'Обзор', 'Новое'], ['radio', 'Радио', 'ЭФИР', 'live'], ['user', 'Артисты'], ['disc', 'Альбомы', '24'], ['mic', 'Подкасты', '', 'dot']];
+  var PL = [
+    { t: 'Хиты года', s: '50 треков · обновлён сегодня', i: 'flame', c: 'linear-gradient(135deg,#ffa448,#ef3f2d)', h: 'Хиты года', p: 'Главное за двенадцать месяцев' },
+    { t: 'В дорогу', s: '32 трека · 2 ч 04 мин', i: 'moon', c: 'linear-gradient(135deg,#8a7bff,#4a2fd8)', h: 'В дорогу', p: 'Ровный ритм на длинный путь' },
+    { t: 'Новое для вас', s: '24 трека', i: 'spark', c: 'linear-gradient(135deg,#3fe3a6,#0e9c85)', h: 'Новое для вас', p: 'Свежее каждый понедельник' }];
+  var TR = [
+    ['Утро без спешки', 'Светлый двор', '3:24', 'sun', 'linear-gradient(135deg,#ffc04d,#ff7a2f)', '#ff9a3d'],
+    ['Бумажный город', 'Норд', '2:58', 'send', 'linear-gradient(135deg,#6fb6ff,#3a63e8)', '#5b8cff'],
+    ['Неон над рекой', 'Полночь', '3:41', 'city', 'linear-gradient(135deg,#d46bff,#7b3cf0)', '#b45cff'],
+    ['Тихая вода', 'Берег', '4:05', 'water', 'linear-gradient(135deg,#3fd6b8,#15897c)', '#2cc7a8'],
+    ['Ночной трамвай', 'Бархат', '3:12', 'radio', 'linear-gradient(135deg,#ff7d9c,#e2365f)', '#ff5d85']];
+  var S = { open: false, pl: false, night: false, fold: false, list: 2, cur: 0, playList: 2, paused: false, act: 0 };
+  var ico = function (n) { return '<svg><use href="#i-' + n + '"/></svg>' };
+
+  $('#menu').innerHTML = MENU.map(function (m, k) {
+    return '<button class="it" data-k="' + k + '" data-tip="' + m[1] + '" data-badge="' + (m[3] === 'live' ? m[2] : '') + '">' + ico(m[0]) +
+      '<span class="tx">' + m[1] + '</span>' + (m[2] || m[3] ? '<span class="bdg tx ' + (m[3] || '') + '">' + (m[3] === 'dot' ? '' : m[2]) + '</span>' : '') + '</button>';
+  }).join('');
+  function drawPl() {
+    $('#pls').innerHTML = PL.map(function (p, k) {
+      var on = k === S.playList;
+      return '<button class="row' + (on ? ' play' : '') + '" data-k="' + k + '" data-tip="' + p.t + '" data-badge="' + (on ? 'ИГРАЕТ' : '') + '"><span class="cv" style="background:' + p.c + '">' + ico(p.i) + '</span>' +
+        '<span class="tx"><b>' + p.t + '</b><small>' + (on ? 'Играет · ' : '') + p.s + '</small></span>' +
+        '<span class="end tx">' + (on ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : k === 0 ? ico('pin') : '') + '</span></button>';
+    }).join('');
+  }
+  function drawPv() {
+    var p = PL[S.list];
+    $('#pv').innerHTML = '<div class="top"><button class="back" id="back" aria-label="Назад">' + ico('chl') + '</button><div><b>' + p.t + '</b><small>Для вас · ' + p.s.split(' · ')[0] + '</small></div></div>' +
+      '<div class="hero"><small>ПЛЕЙЛИСТ</small><b>' + p.h + '</b><p>' + p.p + '</p><button class="pp" id="pp" aria-label="Пауза">' + ico(S.paused ? 'play' : 'pause') + '</button></div>' +
+      TR.map(function (t, k) {
+        var on = S.playList === S.list && k === S.cur;
+        return '<button class="tr' + (on ? ' play' : '') + '" data-k="' + k + '"><span class="n"><span>' + (k + 1) + '</span><span class="eq"><i></i><i></i><i></i></span></span>' +
+          '<span class="cv" style="background:' + t[4] + '">' + ico(t[3]) + '</span><span class="tx"><b>' + t[0] + '</b><small>' + t[1] + '</small></span><em>' + t[2] + '</em></button>';
+      }).join('');
+  }
+  function apply() {
+    sb.classList.toggle('open', S.open); sb.classList.toggle('pl', S.open && S.pl); sb.classList.toggle('fold', S.fold); sb.classList.toggle('paused', S.paused);
+    st.classList.toggle('night', S.night);
+    tg.setAttribute('aria-expanded', S.open); tg.setAttribute('aria-label', S.open ? 'Свернуть меню' : 'Раскрыть меню');
+    $$('#menu .it').forEach(function (b, k) { b.classList.toggle('on', k === S.act); if (k === S.act) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') });
+    $('#srch input').tabIndex = S.open ? 0 : -1;
+    var t = TR[S.cur]; $('#npt').textContent = t[0]; $('#npa').textContent = t[1]; $('#vin').style.setProperty('--c', t[5]);
+    $('#pause').innerHTML = ico(S.paused ? 'play' : 'pause');
+    drawPl(); drawPv();
+    if (S.open) tipOff();
+  }
+
+  // подсказка у свёрнутой панели: по центру пункта, справа на 12 px
+  function tipOn(el) {
+    if (S.open || !el) return;
+    var r = el.getBoundingClientRect(), s = sb.getBoundingClientRect();
+    tip.style.top = (r.top + r.height / 2 - s.top) + 'px';
+    tip.firstChild.textContent = el.dataset.tip; tip.lastChild.textContent = el.dataset.badge || '';
+    tip.classList.add('on');
+  }
+  function tipOff() { tip.classList.remove('on') }
+  sb.addEventListener('pointerover', function (e) { var el = e.target.closest('[data-tip]'); if (el && e.pointerType !== 'touch') tipOn(el) });
+  sb.addEventListener('pointerleave', tipOff);
+
+  // нажатия
+  var vol = $('#vol');
+  vol.addEventListener('input', function () { vol.style.setProperty('--v', vol.value + '%') });
+  tg.addEventListener('click', function () { S.open = !S.open; if (!S.open) S.pl = false; apply() });
+  $('#fold').addEventListener('click', function (e) { e.stopPropagation(); S.fold = !S.fold; apply() });
+  $('#nt').addEventListener('click', function () { S.night = !S.night; apply() });
+  $('#pause').addEventListener('click', function () { S.paused = !S.paused; apply() });
+  $('#srch').addEventListener('click', function () { if (!S.open) { S.open = true; apply(); setTimeout(function () { $('#srch input').focus() }, 160) } });
+  sb.addEventListener('click', function (e) {
+    var it = e.target.closest('.it'), row = e.target.closest('.row'), tr = e.target.closest('.tr');
+    if (it) { S.act = +it.dataset.k; apply() }
+    if (row) { S.list = +row.dataset.k; S.open = true; S.pl = true; apply() }
+    if (tr) { S.cur = +tr.dataset.k; S.playList = S.list; S.paused = false; apply() }
+    if (e.target.closest('#back')) { S.pl = false; apply() }
+    if (e.target.closest('#pp')) { S.paused = !S.paused; apply() }
+  });
+
+  // автопоказ – как в ролике образца; первое касание человека его выключает
+  var hv = function (sel) { return function () { $$('.hv', sb).forEach(function (x) { x.classList.remove('hv') }); var el = sel && $(sel, sb); if (el) el.classList.add('hv') } };
+  var tp = function (sel) { return function () { tipOn($(sel, sb)) } };
+  var set = function (o) { return function () { for (var k in o) S[k] = o[k]; apply() } };
+  var STEPS = [
+    [900, tp('#srch')], [1500, tp('#menu .it[data-k="0"]')], [2100, tp('#menu .it[data-k="2"]')],
+    [2700, function () { tipOff(); hv('#tg')() }], [3000, set({ open: true })], [3100, hv('')],
+    [3600, hv('#menu .it[data-k="1"]')], [4100, hv('#menu .it[data-k="4"]')], [4700, hv('#pls .row[data-k="2"]')],
+    [5200, function () { hv('')(); set({ list: 2, pl: true })() }], [5900, hv('.tr[data-k="2"]')], [6300, function () { set({ cur: 2, playList: 2 })(); hv('.tr[data-k="2"]')() }],
+    [7000, function () { hv('')(); set({ pl: false })() }], [7600, set({ fold: true })], [8200, set({ fold: false })],
+    [8800, set({ night: true })], [9700, set({ open: false })], [10300, tp('#menu .it[data-k="4"]')], [10900, tp('#pls .row[data-k="2"]')],
+    [11700, function () { tipOff(); set({ night: false, cur: 0, act: 0 })() }]];
+  var LOOP = 12600, timers = [], tour = $('#tour');
+  function run() { stop(); STEPS.forEach(function (s) { timers.push(setTimeout(s[1], s[0])) }); timers.push(setTimeout(run, LOOP)) }
+  function stop() { timers.forEach(clearTimeout); timers = []; hv('')() }
+  function off() { stop(); tipOff(); tour.setAttribute('aria-pressed', 'false') }
+  tour.addEventListener('click', function () {
+    if (tour.getAttribute('aria-pressed') === 'true') return off();
+    tour.setAttribute('aria-pressed', 'true'); S.open = false; S.pl = false; S.fold = false; S.night = false; apply(); run();
+  });
+  sb.addEventListener('pointerdown', function (e) { if (e.isTrusted && timers.length) off() }, true);
+  addEventListener('keydown', function (e) { if (e.isTrusted && timers.length) off() });
+  addEventListener('resize', tipOff);
+
+  apply();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) tour.setAttribute('aria-pressed', 'false'); else timers.push(setTimeout(run, 300));
+})();
+</script>
+<script type="application/json" id="meta">
+{
+  "id": "steklyannyy-saydbar",
+  "nazvanie": "Стеклянный сайдбар, который раскрывается из иконок",
+  "tip": "SYS",
+  "etap": "ACT",
+  "vopros": "Как дать много разделов и быстрых действий сбоку и не отнять у человека место на экране?",
+  "smysl": "Боковое меню живёт в двух видах. Свёрнутое – колонка иконок 68 px с подсказками при наведении. Раскрытое – 276 px: разделы с бейджами, свои списки, переключатель и мини-плеер или карточка «что сейчас». Иконки при раскрытии не прыгают – растёт только панель, подписи проявляются из размытия. Внутри панели открывается вложенный экран (плейлист) без ухода со страницы. Матовое стекло над фоном делает меню дорогим и лёгким.",
+  "setka_d": "Демо: панель по центру сцены. В проекте – слева на всю высоту окна, контент страницы сдвигается на 68 или 276 px. Свёрнута 68 px, раскрыта 276 px, высота 716, скругление 32. Иконки по центру 34 px от левого края в обоих видах. Кнопка раскрытия – белый круг 28 px на правом краю на высоте логотипа. Строки меню 34 px, подсветка 12 px от краёв, скругление 11. Подписи разделов 10 px с разрядкой 0,14 em, в свёрнутом виде – черта 24 px. Плейлисты строкой 42 px, обложка 28 px. Низ прижат: ночной режим, черта, плеер 46 px, громкость 32 px.",
+  "setka_m": "Телефон 390: та же панель по центру, высота min(716 px, экран минус 118 px). Раскрытая 276 px помещается с запасом. В проекте на телефоне раскрытая панель – выезжающая шторка поверх контента. Подсказки при наведении на телефоне не показываются.",
+  "animaciya": [
+    "Раскрытие и сворачивание: ширина 68 ↔ 276 px за 0,14 с cubic-bezier(.3,.7,.2,1) от центра. Верхний отступ 28 → 49 px освобождает ряд кнопок окна. Подписи, бейджи и плеер проявляются из размытия 6 px за 0,16 с, стрелка в белом круге поворачивается на 180°. По кадрам образца весь переход – 3–4 кадра при 30 в секунду",
+    "Подсказка у свёрнутой панели: тёмная плашка 26 px справа на 12 px, по центру пункта, выезжает на 4 px за 0,15 с. У «Радио» – бейдж ЭФИР, у играющего плейлиста – ИГРАЕТ",
+    "Экран плейлиста: меню уходит в размытие 12 px и прозрачность, плейлист проявляется из размытия – оба за 0,2 с, одновременно. «Назад» – так же обратно",
+    "Свернуть плейлисты: высота списка 126 → 0 за 0,22 с, стрелка поворачивается на −90°",
+    "Ночной режим: стекло темнеет с серого 46 % до почти чёрного 80 %, фон за панелью гаснет до 42 % яркости за 0,45 с, переключатель едет за 0,3 с, солнце меняется на луну",
+    "Играет: пластинка вращается за 6 с на оборот, эквалайзер из 3–4 полос 3 → 12 px за 0,9 с; на паузе оба замирают",
+    "Наведение на строку: подсветка проявляется за 0,15 с",
+    "Автопоказ повторяет ролик образца по кругу 12,6 с: подсказки, раскрытие, наведение, плейлист, выбор трека, назад, свернуть плейлисты, ночь, сворачивание. Первое касание человека автопоказ выключает"
+  ],
+  "kak_rabotaet": [
+    "Один набор строк на оба вида: иконка всегда на 25 px от левого края, подпись – справа и просто обрезается рамкой панели (overflow: hidden) при сужении. Поэтому иконки не прыгают",
+    "Вид меняет класс .open у панели: ширина и отступ – CSS-переход, подписи с классом .tx гаснут и размываются",
+    "Стекло – backdrop-filter: blur(26px) saturate(1.15) поверх своего фона; ночной режим – класс .night у сцены",
+    "Меню, экран плейлиста, ночной режим, трек и пауза – одно состояние в скрипте, после каждого нажатия перерисовывается разметка",
+    "Подсказка ставится по getBoundingClientRect пункта, показывается только при наведении мышью в свёрнутом виде",
+    "У кнопки раскрытия aria-expanded, у активного раздела aria-current=\"page\"; при prefers-reduced-motion переходы мгновенные, автопоказа нет"
+  ],
+  "kogda": "Веб-приложение, кабинет или админка с 5–10 разделами и быстрыми действиями: личный кабинет клиента, CRM, сервис записи, медиаплеер, каталог с фильтрами. Нужно, когда человек то работает с контентом и хочет место, то ищет раздел.",
+  "ne_kogda": "Лендинг и обычный сайт услуг – там меню в шапке и одна кнопка заявки. Меньше 5 разделов – хватит верхнего меню или таб-бара. Светлый фон без фактуры – стеклу нечего размывать, панель станет просто серой.",
+  "u_cerusa": "Образец – рилс @uiximran в Instagram (instagram.com/reels/DgpXRRpTq_v), опубликован 07.12.2026, снято по кадрам 14.12.2026: видео 720×1280, 10 с, раскадровка по 10 и по 30 кадров в секунду, цвета сняты по пикселям кадров. Кода у образца нет, тайминги подобраны по кадрам. У образца англоязычный музыкальный плеер со своим названием и треками и фото серого цветка за стеклом. В демо – сетка, размеры (масштаб 0,8 от видео), цвета, состав и движения образца. Текст, названия, иконки и фон за стеклом (серые шары) свои.",
+  "sled": "Справа от панели – рабочая область: на десктопе она сдвигается на ширину панели, на телефоне раскрытая панель ложится поверх. Сверху контента – своя шапка раздела.",
+  "vid": ["d", "m"],
+  "vysota": {"d": 860, "m": 900},
+  "cerus_blok": null
+}
+</script>
+</body>
+</html>
