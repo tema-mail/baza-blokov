@@ -80,10 +80,12 @@
 .k6 .lens{position:absolute;z-index:3;top:-6px;left:calc(var(--mx) - 36px);width:72px;height:72px;border-radius:50%;overflow:hidden;pointer-events:none;background:rgb(98 52 86/.86);-webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3);border:1.5px solid rgb(255 255 255/.28);box-shadow:inset 0 10px 16px rgb(255 255 255/.12),inset 0 -8px 14px rgb(0 0 0/.25),0 10px 26px rgb(0 0 0/.45);transition:--mx .55s cubic-bezier(.34,1.56,.64,1)}
 .k6 .lens.wob{animation:wob .55s cubic-bezier(.3,1.4,.5,1)}
 @keyframes wob{0%{transform:scale(1)}30%{transform:scale(1.12,.9)}60%{transform:scale(.95,1.05)}100%{transform:scale(1)}}
-.k6 .zoom{position:absolute;top:6px;left:calc(36px - var(--mx));height:62px;display:flex;transform:scale(1.35);transform-origin:var(--mx) 38px}
+.k6 .zoom{position:absolute;top:4.5px;left:calc(34.5px - var(--mx));height:62px;display:flex;transform:scale(1.35);transform-origin:var(--mx) 30px}
 .k6 button.on>*{opacity:0}
 .k6 button>*{transition:opacity .2s}
 .k6 .zoom div{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font:600 10px/1 system-ui,-apple-system,sans-serif}
+.k6 .zoom div{gap:1px}
+.k6 .zoom span{font-size:8px;letter-spacing:-.01em}
 
 @media (max-width:420px){.hd h1{font-size:34px}.hd h1 em{font-size:38px}.st{padding-top:44px}}
 @media (prefers-reduced-motion:reduce){.k1 .pill,.k2 .ln,.k6 .lens,.k3 button,.k3 .bx,.k3 button span{transition:none}}
@@ -255,7 +257,7 @@
     "03 Растущая пилюля: ширина пункта flex-grow 1 → 1,8 за 0,42 с с лёгким перелётом; фон #c2fe4f проявляется за 0,32 с из масштаба 0,6; подпись 13 px выезжает с задержкой 0,12 с; старая пилюля сжимается и гаснет одновременно",
     "04 Док с выемкой: шар и выемка едут к пункту за 0,6 с (ease-in-out), в середине шар уменьшается на 14 %, иконка в шаре делает полный оборот по направлению движения и меняется на середине пути; иконка пункта под шаром скрыта",
     "05 Прыгающая точка: точка 8 px #ff5d9a перелетает дугой высотой 40 px (верх дуги чуть выше иконок) за 0,6 с, на взлёте вытягивается, при посадке сплющивается до 1,9×0,5 за 0,32 с, от места посадки расходится круг ×3,4 за 0,5 с",
-    "06 Лупа: круг 72 px переезжает за 0,55 с с перелётом cubic-bezier(.34,1.56,.64,1) и покачивается (1,12×0,9 → 0,95×1,05 → 1); всё под ним увеличено в 1,35 раза, при переезде соседние пункты тоже проходят под увеличением",
+    "06 Лупа: круг 72 px переезжает за 0,55 с с перелётом cubic-bezier(.34,1.56,.64,1) и покачивается (1,12×0,9 → 0,95×1,05 → 1); всё под ним увеличено в 1,35 раза (подпись внутри круга 8 px, после увеличения 10,8 px, зазор до иконки 1 px – длинные русские слова влезают в круг с запасом), группа иконка+подпись стоит по центру круга, при переезде соседние пункты тоже проходят под увеличением",
     "Автопоказ: через 1,2 с после загрузки плашки по очереди нажимаются (шаг 0,95 с, смена плашки 1,3 с), остальные приглушены до 32 %; первое касание человека автопоказ выключает"
   ],
   "kak_rabotaet": [
